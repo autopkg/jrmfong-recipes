@@ -1,0 +1,22 @@
+Description: |
+  Copies Splunk's own signed Universal Forwarder installer package out of the
+  DMG, renamed to include the version.
+
+  The package installs the forwarder to /Applications/SplunkForwarder and
+  nothing more. It does not accept the licence, create the admin user, set a
+  deployment server or start the service. Do that from your management tool
+  after the package, for example with splunk start --accept-license, a
+  user-seed.conf and a deploymentclient.conf.
+
+Identifier: com.github.jrmfong.pkg.SplunkUniversalForwarder
+ParentRecipe: com.github.jrmfong.download.SplunkUniversalForwarder
+MinimumVersion: "2.3"
+
+Input:
+  NAME: Splunk Universal Forwarder
+
+Process:
+  - Processor: PkgCopier
+    Arguments:
+      source_pkg: "%pathname%/.payload/SplunkForwarder_*.pkg"
+      pkg_path: "%RECIPE_CACHE_DIR%/%NAME%-%version%.pkg"
