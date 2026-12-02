@@ -51,6 +51,7 @@ Identifiers follow a single pattern: `com.github.jrmfong.<type>.<Name>`, e.g. `c
 | Shure Update Utility | `download`, `pkg` | `com.github.jrmfong.pkg.ShureUpdateUtility` | |
 | Smooze Pro | `download`, `pkg` | `com.github.jrmfong.pkg.SmoozePro` | |
 | SnowSQL | `download`, `pkg` | `com.github.jrmfong.pkg.SnowSQL` | |
+| Splunk Universal Forwarder | `download`, `pkg` | `com.github.jrmfong.pkg.SplunkUniversalForwarder` | |
 | VeraCrypt | `pkg` | `com.github.jrmfong.pkg.Veracrypt` | `com.github.dataJAR-recipes.download.VeraCrypt` |
 | VeraCrypt (FUSE-T build) | `download`, `pkg` | `com.github.jrmfong.pkg.VeraCryptFuseT` | |
 | Yamaha TF Editor | `download`, `pkg` | `com.github.jrmfong.pkg.YamahaTFEditor` | |
@@ -96,6 +97,8 @@ SnowSQL is Apple silicon only. Its download recipe reads the `darwin_arm64` dire
 - Shure Update Utility, Yamaha TF Editor and SnowSQL already ship a signed flat `.pkg`. These recipes read a version number, then re-copy the vendor package under a versioned name.
 - SnowSQL and Yamaha TF Editor read that version with `PkgInfoReader`. Shure Update Utility cannot: its package declares `version="0"`, so the recipe unpacks the payload and reads the version from the app instead.
 - SnowSQL comes from the Snowflake package repository at `sfc-repo.snowflakecomputing.com`, not from the download page on snowflake.com, which sits behind a Cloudflare challenge. `SnowSQLInfoProvider`, a processor in the `snowflake` directory, reads the repository indexes and picks the newest package by comparing the version numbers. The indexes are sorted as text, so a regular expression would pick the wrong file once a patch number reaches 10.
+- Splunk Universal Forwarder comes from Splunk's public download page. Splunk publishes an Apple silicon build only, so the recipe downloads the `darwin-arm64` DMG. The signed installer package sits in the DMG's hidden `.payload` folder, and the `pkg` recipe copies it out under a versioned name.
+- The Splunk Universal Forwarder package installs to `/Applications/SplunkForwarder` and nothing more. It does not accept the licence, create the admin user, set a deployment server or start the service. Do that from your management tool after the package.
 - CueTimer, Ekahau Capture, Jamf Setup Checklist, MyDPD Customer and Smooze Pro use `URLDownloaderPython` with a browser `User-Agent`. fuse-t and SnowSQL use the same downloader without one, because GitHub and the Snowflake package repository need no such header.
 
 ## Running in CI

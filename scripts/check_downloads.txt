@@ -13,6 +13,7 @@ com.github.jrmfong.download.ShureDesigner6
 com.github.jrmfong.download.ShureUpdateUtility
 com.github.jrmfong.download.SmoozePro
 com.github.jrmfong.download.SnowSQL
+com.github.jrmfong.download.SplunkUniversalForwarder
 com.github.jrmfong.download.VeraCryptFuseT
 com.github.jrmfong.download.YamahaTFEditor
 com.github.jrmfong.pkg.AdobeAcrobatDCUnifiedApplication

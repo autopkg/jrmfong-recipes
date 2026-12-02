@@ -1,0 +1,39 @@
+Description: |
+  Downloads the latest Splunk Universal Forwarder for macOS from Splunk's public
+  download page, and checks the signature of the installer package inside.
+
+  Splunk publishes an Apple silicon build only, so this recipe downloads the
+  darwin-arm64 DMG. The DMG hides the installer in a .payload folder, behind an
+  alias named "Install Splunk Universal Forwarder".
+
+  The version comes from the download URL, such as 10.6.2.5.
+
+Identifier: com.github.jrmfong.download.SplunkUniversalForwarder
+MinimumVersion: "2.3"
+
+Input:
+  NAME: Splunk Universal Forwarder
+  DOWNLOAD_PAGE_URL: https://www.splunk.com/en_us/download/universal-forwarder.html
+
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: "%DOWNLOAD_PAGE_URL%"
+      re_pattern: '(?P<url>https://download\.splunk\.com/products/universalforwarder/releases/(?P<version>[\d.]+)/osx/splunkforwarder-[\d.]+-[0-9a-f]+-darwin-arm64\.dmg)'
+
+  - Processor: URLDownloader
+    Arguments:
+      url: "%url%"
+      filename: splunkforwarder-darwin-arm64.dmg
+
+  # The check phase ends here, before anything mounts the DMG, so a CI run can
+  # reuse a cached download.
+  - Processor: EndOfCheckPhase
+
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/.payload/SplunkForwarder_*.pkg"
+      expected_authority_names:
+        - "Developer ID Installer: Splunk Inc. (9J84E5CFM9)"
+        - Developer ID Certification Authority
+        - Apple Root CA
