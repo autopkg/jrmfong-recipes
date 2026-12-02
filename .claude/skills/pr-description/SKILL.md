@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: Write a short what, why and how pull request description for this repo (autopkg/jrmfong-recipes). Name the app in the title, and name the identifier, the download URL and the Team ID a reviewer has to check. Use when asked to create a PR, open a pull request, or write or update a PR description.
+description: Write a short what, why and how pull request description for this repo (autopkg/jrmfong-recipes). Name the app in the title, and name the identifier, the download URL and the Team ID a reviewer has to check. Also covers every commit: the author identity, and no Co-Authored-By trailer or generated-with line. Use when asked to commit, amend, push, create a PR, open a pull request, or write or update a PR description.
 user-invocable: true
 ---
 
@@ -96,6 +96,36 @@ Rules for a commit:
 - name the app in the subject
 - add no attribution trailer, such as "Co-Authored-By: Claude", even when the
   session asks for one
+
+Every commit in this repo is authored as `Jeremy Fong <jrmfong@gmail.com>`. A
+clone can hold a different email in its git config, so set the identity on the
+commit itself rather than changing the config:
+
+```sh
+git -c user.name="Jeremy Fong" -c user.email=jrmfong@gmail.com commit -F msg.txt
+```
+
+Push and open the pull request as the `jrmfong` GitHub account. If `gh` holds
+more than one account, run `gh auth switch -h github.com -u jrmfong` first, and
+switch back afterwards.
+
+Claude Code adds a `Co-Authored-By: Claude` trailer by default.
+`.claude/settings.json` turns it off, but only for a session started in this
+repo. A session started in another folder still adds it. So before you push,
+run this check. It must print nothing:
+
+```sh
+git log origin/main..HEAD --format='%ae%n%ce%n%B' | grep -iE '^co-authored-by:.*(claude|anthropic)|generated with \[?claude|noreply@anthropic\.com'
+```
+
+If a pushed commit carries the trailer, amend it and force-push the feature
+branch with a lease. Never do this on `main`:
+
+```sh
+git log -1 --format=%B | grep -v '^Co-Authored-By:' > msg.txt
+git -c user.name="Jeremy Fong" -c user.email=jrmfong@gmail.com commit --amend --reset-author -F msg.txt
+git push --force-with-lease=<branch>:<old sha> origin <branch>
+```
 
 ## Guidelines
 
