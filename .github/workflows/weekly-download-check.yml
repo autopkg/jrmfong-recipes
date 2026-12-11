@@ -35,6 +35,10 @@ permissions:
 
 jobs:
   check:
+    # A fork has issues turned off, so the last step fails there and GitHub
+    # emails the fork owner. A pull request from a fork still runs here,
+    # because it runs in the context of this repository.
+    if: github.repository_owner == 'autopkg'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
