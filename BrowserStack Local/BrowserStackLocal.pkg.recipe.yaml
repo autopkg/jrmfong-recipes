@@ -1,0 +1,86 @@
+Description: |
+  Builds a package that installs /Applications/BrowserStackLocal.app, from the
+  app inside BrowserStack's own installer.
+
+  The vendor installer is not shipped as it is, for 2 reasons. Its postinstall
+  script runs "pkill -9 BrowserStackLocal.app" and then "open
+  /Applications/BrowserStackLocal.app" as root, so every install or update
+  kills the running app and starts it again as root. And its package identifier
+  and version are Sparkle's, org.sparkle-project.Sparkle 1.24.0, not the app's.
+
+  So this recipe unpacks the app, checks the app's own signature, and builds a
+  package with no scripts. The package takes its identifier,
+  com.browserstack.local, and its version from the app. It does not start the
+  app, so the user opens it after the install.
+
+  AppPkgCreator is not used. The app keeps part of its signature in extended
+  attributes, on Contents/README, and AppPkgCreator copies the app with
+  shutil.copytree, which drops them. The app in that package fails "codesign
+  --verify --strict --deep" with "code object is not signed at all". So the
+  payload is unpacked straight into the package root, and PkgCreator copies
+  that root with ditto, which keeps the attributes.
+
+Identifier: com.github.jrmfong.pkg.BrowserStackLocal
+ParentRecipe: com.github.jrmfong.download.BrowserStackLocal
+MinimumVersion: "2.3"
+
+Input:
+  NAME: BrowserStack Local
+
+Process:
+  - Processor: FlatPkgUnpacker
+    Arguments:
+      flat_pkg_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/expanded"
+      purge_destination: true
+
+  - Processor: PkgRootCreator
+    Arguments:
+      pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
+      pkgdirs:
+        Applications: "0775"
+
+  # The installer is one component whose install location is the app itself,
+  # so its payload holds Contents/ and unpacks straight into the bundle.
+  - Processor: PkgPayloadUnpacker
+    Arguments:
+      pkg_payload_path: "%RECIPE_CACHE_DIR%/expanded/Payload"
+      destination_path: "%pkgroot%/Applications/BrowserStackLocal.app"
+      purge_destination: true
+
+  # expected_authority_names is emptied because the download recipe's check of
+  # the installer leaves its value behind, and CodeSignatureVerifier refuses
+  # that argument for an app bundle.
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pkgroot%/Applications/BrowserStackLocal.app"
+      expected_authority_names: []
+      strict_verification: true
+      deep_verification: true
+      requirement: >-
+        identifier "com.browserstack.local" and anchor apple generic and
+        certificate 1[field.1.2.840.113635.100.6.2.6] exists and
+        certificate leaf[field.1.2.840.113635.100.6.1.13] exists and
+        certificate leaf[subject.OU] = "YQ5FZQ855D"
+
+  - Processor: Versioner
+    Arguments:
+      input_plist_path: "%pkgroot%/Applications/BrowserStackLocal.app/Contents/Info.plist"
+
+  - Processor: PkgCreator
+    Arguments:
+      pkg_request:
+        pkgname: "%NAME%-%version%"
+        pkgroot: "%pkgroot%"
+        id: com.browserstack.local
+        version: "%version%"
+        chown:
+          - path: Applications
+            user: root
+            group: admin
+
+  - Processor: PathDeleter
+    Arguments:
+      path_list:
+        - "%RECIPE_CACHE_DIR%/expanded"
+        - "%RECIPE_CACHE_DIR%/pkgroot"

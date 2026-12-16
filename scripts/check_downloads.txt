@@ -1,6 +1,7 @@
 # Recipes the download check runs, on GitHub Actions and in
 # scripts/check_downloads.sh. One identifier per line. The pkg recipes here
 # have a parent in another repo, so they have no download recipe of their own.
+com.github.jrmfong.download.BrowserStackLocal
 com.github.jrmfong.download.CueTimer
 com.github.jrmfong.download.EclipseTemurinJDK25
 com.github.jrmfong.download.EkahauCapture

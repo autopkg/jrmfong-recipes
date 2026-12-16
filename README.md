@@ -33,6 +33,7 @@ Identifiers follow a single pattern: `com.github.jrmfong.<type>.<Name>`, e.g. `c
 | --- | --- | --- | --- |
 | Adobe Acrobat DC Unified Application | `pkg` | `com.github.jrmfong.pkg.AdobeAcrobatDCUnifiedApplication` | `com.github.dataJAR-recipes.download.Adobe Acrobat DC Unified Application` |
 | AWS Session Manager Plugin | `pkg` | `com.github.jrmfong.pkg.AWSSessionManagerPlugin` | `com.github.nstrauss.download.AWSSessionManagerPlugin` |
+| BrowserStack Local | `download`, `pkg` | `com.github.jrmfong.pkg.BrowserStackLocal` | |
 | Burp Suite Professional | `pkg` | `com.github.jrmfong.pkg.BurpSuite` | `com.github.dataJAR-recipes.download.Burp Suite Professional` |
 | CueTimer | `download`, `pkg` | `com.github.jrmfong.pkg.CueTimer` | |
 | Eclipse Temurin JDK 25 | `download`, `pkg` | `com.github.jrmfong.pkg.EclipseTemurinJDK25` | |
@@ -60,11 +61,12 @@ A `download` recipe fetches the vendor release and checks its code signature. A 
 
 ### Architecture overrides
 
-5 recipes default to an Apple silicon build. Override the input to package for Intel:
+6 recipes default to an Apple silicon build. Override the input to package for Intel:
 
 | Recipe | Input | Default | Intel value |
 | --- | --- | --- | --- |
 | AWS Session Manager Plugin | `DOWNLOAD_ARCH` | `_arm64` | see parent |
+| BrowserStack Local | `DOWNLOAD_URL` | `.../native-app/release/mac-arm64/BrowserStackLocal.pkg` | `.../native-app/release/BrowserStackLocal.pkg` |
 | Burp Suite Professional | `DOWNLOAD_ARCH` | `MacOsArm64` | see parent |
 | Eclipse Temurin JDK 25 | `ARCH` | `aarch64` | `x64` |
 | IntelliJ IDEA | `DOWNLOAD_ARCH` | `macM1` | `mac` |
@@ -74,7 +76,7 @@ A `download` recipe fetches the vendor release and checks its code signature. A 
 autopkg run -v com.github.jrmfong.pkg.IntelliJIDEA -k DOWNLOAD_ARCH=mac
 ```
 
-The parent download recipe defines the accepted `DOWNLOAD_ARCH` and `ARCH_TYPE` values, not this repo. Check the parent for the Intel equivalent before you override. Eclipse Temurin JDK 25 is defined here, and takes `aarch64` or `x64`.
+The parent download recipe defines the accepted `DOWNLOAD_ARCH` and `ARCH_TYPE` values, not this repo. Check the parent for the Intel equivalent before you override. Eclipse Temurin JDK 25 is defined here, and takes `aarch64` or `x64`. BrowserStack Local is defined here too, and takes a whole URL on `local-downloads.browserstack.com`, because the Intel installer sits in a different directory.
 
 SnowSQL is Apple silicon only. Its download recipe reads the `darwin_arm64` directory of the Snowflake package repository, so there is no input to switch it to Intel.
 
@@ -99,6 +101,9 @@ SnowSQL is Apple silicon only. Its download recipe reads the `darwin_arm64` dire
 - SnowSQL comes from the Snowflake package repository at `sfc-repo.snowflakecomputing.com`, not from the download page on snowflake.com, which sits behind a Cloudflare challenge. `SnowSQLInfoProvider`, a processor in the `snowflake` directory, reads the repository indexes and picks the newest package by comparing the version numbers. The indexes are sorted as text, so a regular expression would pick the wrong file once a patch number reaches 10.
 - Splunk Universal Forwarder comes from Splunk's public download page. Splunk publishes an Apple silicon build only, so the recipe downloads the `darwin-arm64` DMG. The signed installer package sits in the DMG's hidden `.payload` folder, and the `pkg` recipe copies it out under a versioned name.
 - The Splunk Universal Forwarder package installs to `/Applications/SplunkForwarder` and nothing more. It does not accept the licence, create the admin user, set a deployment server or start the service. Do that from your management tool after the package.
+- BrowserStack Local is the menu bar app, not the command line binary. It comes from the Apple silicon installer that BrowserStack links from its "Releases and downloads" page, because the app's own arm64 update feed answered 403 on 16 December 2026 and the public feed serves the Intel build.
+- The BrowserStack Local package is rebuilt from the app inside the vendor installer, with no scripts. The vendor's postinstall script force-quits the app and reopens it as root, so this package does not start the app and the user opens it after the install.
+- The BrowserStack Local `pkg` recipe uses `PkgCreator` rather than `AppPkgCreator`. The app keeps part of its signature in extended attributes, which `AppPkgCreator` drops when it copies the app, and the app then fails a strict signature check.
 - CueTimer, Ekahau Capture, Jamf Setup Checklist, MyDPD Customer and Smooze Pro use `URLDownloaderPython` with a browser `User-Agent`. fuse-t and SnowSQL use the same downloader without one, because GitHub and the Snowflake package repository need no such header.
 
 ## Running in CI

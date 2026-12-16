@@ -1,0 +1,42 @@
+Description: |
+  Downloads the latest BrowserStack Local app installer for Apple silicon, and
+  checks the signature of the installer package.
+
+  BrowserStack Local is the menu bar app that opens a tunnel from a Mac to
+  BrowserStack, so its hosted browsers and devices can reach localhost and
+  internal sites.
+
+  The dataJAR recipes for this app read the Sparkle feed at
+  .../native-app/mac/appcast.xml, which serves the Intel build only. The app's
+  own arm64 feed, .../native-app/mac-arm64/appcast.xml, answered 403 Access
+  Denied on 16 December 2026. So this recipe takes the arm64 installer that
+  BrowserStack links from its "Releases and downloads" page. The URL carries no
+  version, and the pkg recipe reads the version from the app.
+
+  For the Intel build, set DOWNLOAD_URL to
+  https://local-downloads.browserstack.com/native-app/release/BrowserStackLocal.pkg
+
+Identifier: com.github.jrmfong.download.BrowserStackLocal
+MinimumVersion: "2.3"
+
+Input:
+  NAME: BrowserStack Local
+  DOWNLOAD_URL: https://local-downloads.browserstack.com/native-app/release/mac-arm64/BrowserStackLocal.pkg
+
+Process:
+  - Processor: URLDownloader
+    Arguments:
+      url: "%DOWNLOAD_URL%"
+      filename: BrowserStackLocal.pkg
+
+  # The check phase ends here, before anything opens the package, so a CI run
+  # can reuse a cached download.
+  - Processor: EndOfCheckPhase
+
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: Browserstack Inc (YQ5FZQ855D)"
+        - Developer ID Certification Authority
+        - Apple Root CA
